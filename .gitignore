@@ -1,0 +1,12 @@
+# Secrets: NEVER commit
+.env
+.env.*
+!.env.example
+
+# Build output
+bin/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
