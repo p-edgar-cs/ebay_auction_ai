@@ -4,27 +4,28 @@ Users bid on products; Claude acts as an auction assistant through **MCP tools**
 that talk to the same backend as the web API.
 
 ```
-                      ┌────────────────────────────┐
- Claude Desktop/Code ─┤ MCP (stdio or HTTP /mcp)   │
-                      └─────────────┬──────────────┘
- Browser ── REST / SSE ─────────────┤
-                                    ▼
-                          service layer (rate limit, cache-aside)
-                         ┌──────────┴───────────┐
-                         ▼                      ▼
-                  PostgreSQL                  Redis
-        auctions(version) · bids(UNIQUE key)   version-guarded cache
-        outbox (same tx as the bid)            + rate limiter
-                         │
-                   outbox relay (SKIP LOCKED)
-                         ▼
-                       Kafka  auction.bids (key = auction_id)
-                  ┌──────┴───────────┐
-                  ▼                  ▼
-        SSE broadcaster         outbid notifier
-        (group per instance)    (shared group)
-                  ▼
-           browsers via SSE
+Claude Desktop / Claude Code
+            │  MCP over stdio (JSON-RPC)
+            ▼
+ ┌─────────────────────────────────────────┐
+ │  Go MCP server  (cmd/mcp-stdio)         │
+ │                                         │
+ │  read-only tools:                       │
+ │   • search_ebay_auctions                │
+ │   • get_ebay_item                       │
+ │   • prepare_ebay_bid                    │
+ └───────────────────┬─────────────────────┘
+                     ▼
+ ┌─────────────────────────────────────────┐
+ │  eBay client  (internal/ebay)           │
+ │   OAuth token cached in memory          │
+ └─────────┬─────────────────────┬─────────┘
+           │ 1. check cache      │ 2. on a miss
+           ▼                     ▼
+         Redis                eBay APIs
+     (15-30 s TTL)       OAuth token + Browse API
+  
+ Credentials (EBAY_CLIENT_ID / EBAY_CLIENT_SECRET) are read from a git-ignored .env
 ```
 
 ## Quick start
