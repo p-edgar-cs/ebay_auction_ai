@@ -14,8 +14,6 @@ import (
 	"auctionai/internal/config"
 	"auctionai/internal/ebay"
 	"auctionai/internal/mcpserver"
-	"auctionai/internal/service"
-	"auctionai/internal/store"
 )
 
 func main() {
@@ -33,7 +31,6 @@ func main() {
 	defer pool.Close()
 
 	rc := cache.New(cfg.RedisAddr)
-	svc := service.New(store.New(pool), rc, log)
 
 	// Optional eBay integration. Claude Desktop launches this binary with only
 	// the env vars in claude_desktop_config.json, so config.Load() also reads
@@ -49,7 +46,7 @@ func main() {
 		log.Info("ebay integration disabled (no EBAY_CLIENT_ID / EBAY_CLIENT_SECRET)")
 	}
 
-	server := mcpserver.New(svc, eb, cfg.StdioUserID)
+	server := mcpserver.New(eb)
 	log.Info("mcp stdio server starting", "user_id", cfg.StdioUserID)
 
 	// Run blocks, serving requests until the client closes stdin or ctx ends.

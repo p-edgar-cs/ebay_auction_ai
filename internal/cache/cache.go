@@ -5,13 +5,9 @@ package cache
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
-
-	"auctionai/internal/domain"
 )
 
 // Short TTL bounds staleness if a write-through is ever lost.
@@ -24,8 +20,6 @@ func New(addr string) *Cache {
 }
 
 func (c *Cache) Ping(ctx context.Context) error { return c.rdb.Ping(ctx).Err() }
-
-func auctionKey(id int64) string { return fmt.Sprintf("auction:%d", id) }
 
 // putScript is a VERSION-GUARDED write, executed atomically inside Redis.
 //
@@ -45,26 +39,6 @@ return 1
 // GetAuction returns (auction, true) on a hit. Any error is treated as a miss.
 // Note: we cache the stored row, NOT time-derived fields. seconds_remaining
 // and status are computed from ends_at at read time, so they're never stale.
-func (c *Cache) GetAuction(ctx context.Context, id int64) (*domain.Auction, bool) {
-	raw, err := c.rdb.HGet(ctx, auctionKey(id), "d").Result()
-	if err != nil {
-		return nil, false
-	}
-	var a domain.Auction
-	if json.Unmarshal([]byte(raw), &a) != nil {
-		return nil, false
-	}
-	return &a, true
-}
-
-func (c *Cache) PutAuction(ctx context.Context, a domain.Auction) error {
-	b, err := json.Marshal(a)
-	if err != nil {
-		return err
-	}
-	return putScript.Run(ctx, c.rdb, []string{auctionKey(a.ID)},
-		a.Version, string(b), auctionTTL.Milliseconds()).Err()
-}
 
 // Get/Set are plain TTL key-value helpers (used by the eBay client to cache
 // raw API responses; they satisfy ebay.Cache). Like everything in this
