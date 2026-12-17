@@ -13,7 +13,6 @@ import (
 type Config struct {
 	DatabaseURL      string
 	RedisAddr        string
-	KafkaBrokers     []string
 	HTTPAddr         string
 	StdioUserID      int64 // StdioUserID is the identity used by the stdio MCP binary.
 	EbayClientID     string
@@ -26,11 +25,9 @@ func Load() Config {
 	loadDotEnv() // fills in anything not already set in the real environment
 	uid, _ := strconv.ParseInt(get("AUCTION_USER_ID", "1"), 10, 64)
 	return Config{
-		DatabaseURL:  get("DATABASE_URL", "postgres://auction:auction@localhost:5432/auction?sslmode=disable"),
-		RedisAddr:    get("REDIS_ADDR", "localhost:6379"),
-		KafkaBrokers: strings.Split(get("KAFKA_BROKERS", "localhost:9092"), ","),
-		HTTPAddr:     get("HTTP_ADDR", ":8080"),
-		StdioUserID:  uid,
+		RedisAddr:   get("REDIS_ADDR", "localhost:6379"),
+		HTTPAddr:    get("HTTP_ADDR", ":8080"),
+		StdioUserID: uid,
 
 		EbayClientID:     os.Getenv("EBAY_CLIENT_ID"),
 		EbayClientSecret: os.Getenv("EBAY_CLIENT_SECRET"),

@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"auctionai/internal/cache"
@@ -23,18 +22,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
-	if err != nil {
-		log.Error("postgres", "err", err)
-		os.Exit(1)
-	}
-	defer pool.Close()
-
 	rc := cache.New(cfg.RedisAddr)
 
-	// Optional eBay integration. Claude Desktop launches this binary with only
-	// the env vars in claude_desktop_config.json, so config.Load() also reads
-	// the project's git-ignored .env (found relative to bin/mcp-stdio).
 	var eb *ebay.Client
 	if cfg.EbayClientID != "" && cfg.EbayClientSecret != "" {
 		eb = ebay.New(ebay.Config{
